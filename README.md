@@ -10,9 +10,34 @@
 [![Security](https://img.shields.io/badge/Security-nftables%20%2B%20Non--Root-15803d?style=flat-square)](#安全设计)
 [![Cost](https://img.shields.io/badge/AWS%20Lightsail-%245%2Fmo%20%7C%201TB-ea580c?style=flat-square)](#step-0选购与开通-vps-订阅)
 
-[架构设计](#架构设计) · [项目结构](#项目结构) · [选购与开通](#step-0选购与开通-vps-订阅) · [快速开始](#快速开始) · [分流与验收](#step-4分流策略与验收) · [排障指南](#常见问题排查) · [日常运维](#step-5日常维护与安全退役)
+[AI 一键提示词](#ai-一键搭建提示词) · [架构设计](#架构设计) · [项目结构](#项目结构) · [选购与开通](#step-0选购与开通-vps-订阅) · [快速开始](#快速开始) · [分流与验收](#step-4分流策略与验收) · [排障指南](#常见问题排查) · [日常运维](#step-5日常维护与安全退役)
 
 </div>
+
+---
+
+## AI 一键搭建提示词
+
+克隆或打开本仓库后，把下面这段提示词**直接复制发给你的 AI 编程助手**（Antigravity / Codex / Claude Code / Cursor 等），即可由 AI 一步步带你完成从选型、建机、部署加固到客户端联调验收的全流程：
+
+```text
+请先完整阅读本仓库的 README.md、scripts/install-server.sh、scripts/Render-ClientConfigs.ps1 以及 lightsail-preflight/ 下的模板与 Test-Preflight.ps1，然后带我从 0 开始搭建一套私人代理 VPS（VLESS + XTLS-Vision + REALITY，TCP 443）。
+
+【我的基本情况（按需修改，不改则按默认推进）】
+1. VPS 平台与区域：AWS Lightsail（选定区域优先 us-east-2，套餐 nano_3_0，Ubuntu 24.04 LTS Dual-stack）；如我提供已有 Ubuntu 24.04 VPS IP 则跳过买机直接部署。
+2. 客户端设备：Windows（Clash Verge Rev 原生直连，免命令行）+ iPhone（Shadowrocket）。
+3. 日常模式：无第三方机场，使用纯自建白名单分流（如我有现有机场配置，请改用 .sgmodule 共存模块）。
+4. 代理范围：AI 工具（ChatGPT/Claude/Gemini/Perplexity/Grok/Cursor 等）+ X / YouTube / Google / Telegram（含官方 IP-CIDR） / Instagram / GitHub 等常用海外站，其余国内应用与系统更新全部直连。
+
+【必须遵守的工程与安全红线】
+1. 费用确认：在创建任何可能产生费用的云资源（实例、静态 IP 等）前，必须先说明规格、费用、1024 GB 双向流量规则与「停机仍计费」风险，等我明确确认后再执行。
+2. 零密钥入库：绝不把私钥、UUID、真实公网 IP 或成品配置写入 Git 仓库，也不要在终端/聊天中打印服务端 Reality 私钥或 SSH 私钥；所有成品配置必须通过 scripts/Render-ClientConfigs.ps1 渲染到仓库外目录。
+3. 最小权限与防泄漏：公网仅开放 TCP 443 与限我当前公网 IP 的 TCP 22；服务端以非特权用户运行 sing-box，并在 sing-box 路由层与内核 nftables 双重拦截私网、IPv6 及 AWS 元数据（169.254.0.0/16）；每台设备分配独立 UUID。
+4. 国内直连体验：Shadowrocket 独立配置保持 dns-server = system、dns-direct-system = true、ipv6 = true、FINAL,DIRECT，避免国内 App 变卡；Windows 避免与已有系统 TUN 冲突。
+5. 实测验收：每完成关键阶段必须实测验证（sing-box check、verge-mihomo -t、Test-Preflight.ps1，以及海外出口 IP 与国内直连 IP 双验证），确认全部通过后再给我导入链接与最终总结。
+
+现在请先检查本机环境（AWS CLI / SSH / Clash Verge 等）并向我确认第一步需要准备的事项。
+```
 
 ---
 
