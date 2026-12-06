@@ -1,8 +1,8 @@
 # Lightsail 私人美国出口部署前准备
 
-**状态：用户明确接受可能发生实扣后，已在 Ohio 创建一台 `private-ohio-exit`。服务端已启用 `sing-box` VLESS + XTLS-Vision + REALITY（TCP `443`，独立非特权用户 + `nftables` 防私网/元数据泄漏），并保留 WireGuard（UDP `51820`）与受限 SSH（TCP `22`）。Windows 校园网直连 VLESS-REALITY 与 iPhone 5G 直连 WireGuard 均已通过出口验证，并提供了无机场与有机场两套 iPhone Shadowrocket 分流方案。**
+**状态：用户明确接受可能发生实扣后，已在 Ohio 创建一台 `private-ohio-exit`。服务端现以 `sing-box` VLESS + XTLS-Vision + REALITY（TCP `443`，独立非特权用户 + `nftables` 防私网/元数据泄漏）作为唯一业务出口；原 WireGuard 服务（`wg-quick@wg0`、`/etc/wireguard/wg0.conf`、IPv4 转发与 Lightsail UDP `51820`）已彻底关闭并收回，公网仅保留 TCP `443` 与受限管理 TCP `22`。Windows Clash Verge 原生直连已实测通过。**
 
-初次启动时，Lightsail 用 POSIX shell 运行启动脚本，脚本因 `pipefail` 退出。已用 SSH 和 Bash 在原实例补齐配置。`wg-quick@wg0`、`nftables` 与 `sing-box` 均已设为开机启动。实测确认 iPhone 5G 可直连 WireGuard UDP `51820`，但校园网出口（Windows 有线与 iPhone 校园网 Wi-Fi）会丢弃 WireGuard 跨境 UDP 回包；因此在原实例加装了 **VLESS + XTLS-Vision + REALITY（TCP `443`）**，Windows 经校园网直连已实测通过，iPhone 无论 5G 还是校园网 Wi-Fi 均可不依赖第三方机场直连。公网端口保持为 TCP `443`、UDP `51820` 与受限 TCP `22`。
+初次启动时，Lightsail 用 POSIX shell 运行启动脚本，脚本因 `pipefail` 退出。已用 SSH 和 Bash 在原实例补齐配置。后续实测确认校园网出口会丢弃 WireGuard 跨境 UDP 回包，因此已全面切换为 **VLESS + XTLS-Vision + REALITY（TCP `443`）** 并关闭 WireGuard；`sing-box` 与 `nftables` 均已设为开机启动。Windows 端 Clash Verge Rev 已改为原生直连配置，iPhone 无论 5G 还是校园网 Wi-Fi 均可不依赖第三方机场直连。
 
 ## 套餐与区域
 
