@@ -6,7 +6,7 @@
 
 ## 套餐与区域
 
-在 `us-east-2`（Ohio）用 Lightsail 只读目录核实了 Linux 套餐 `nano_3_0` 和 Ubuntu 24.04 LTS 镜像 `ubuntu_24_04` 均为 active。套餐目录返回 `$5/月`、2 vCPU、0.5 GB 内存、20 GB 系统盘、1024 GB 月传输配额。候选组合为 **Linux/Unix → OS Only → Ubuntu 24.04 LTS → Dual-stack → `nano_3_0`**，只选一台。客户端通过实例自带的公网 IPv4 接入。实例停止再启动后，若地址改变，更新客户端端点。控制台曾在选择 Ubuntu 时显示通用错误，AWS 镜像文档确认 Ubuntu 24 支持双栈。目录核对可确认这个组合受支持，实际创建流程留待费用放行后验收。 [Lightsail 区域](https://docs.aws.amazon.com/lightsail/latest/userguide/understanding-regions-and-availability-zones-in-amazon-lightsail.html) · [实例套餐](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html) · [Ubuntu 镜像](https://docs.aws.amazon.com/lightsail/latest/userguide/compare-options-choose-lightsail-instance-image.html) · [IP 和计费说明](https://aws.amazon.com/lightsail/faq/)
+在 `us-east-2`（Ohio）用 Lightsail 只读目录核实了 Linux 套餐 `nano_3_0` 和 Ubuntu 24.04 LTS 镜像 `ubuntu_24_04` 均为 active。套餐目录返回 `$5/月`、2 vCPU、0.5 GB 内存、20 GB 系统盘、1024 GB 月传输配额。候选组合为 **Linux/Unix → OS Only → Ubuntu 24.04 LTS → Dual-stack → `nano_3_0`**，只选一台。现已为实例绑定同区域（`us-east-2`）静态 IPv4 `private-ohio-exit-ip`（绑定在运行中/已存在的 Lightsail 实例上免费，但**实例退役删除时必须一并释放删除该静态 IP**，否则未绑定的静态 IP 会按小时计费）。 [Lightsail 区域](https://docs.aws.amazon.com/lightsail/latest/userguide/understanding-regions-and-availability-zones-in-amazon-lightsail.html) · [实例套餐](https://docs.aws.amazon.com/lightsail/latest/userguide/amazon-lightsail-bundles.html) · [Ubuntu 镜像](https://docs.aws.amazon.com/lightsail/latest/userguide/compare-options-choose-lightsail-instance-image.html) · [IP 和计费说明](https://aws.amazon.com/lightsail/faq/)
 
 套餐按小时计费并受月套餐价限制。入站和出站都占配额，Ohio 超额公网出站为 `$0.09/GB`。经 VPS 转发的数据通常会经过一次入站和一次出站，验收后以 Lightsail 的用量为准。快照、额外磁盘、负载均衡、附加静态 IP 等均不在候选清单中。 [Lightsail 计费 FAQ](https://aws.amazon.com/lightsail/faq/)
 
@@ -104,6 +104,6 @@ iPhone 与 Windows 使用各自独立的 UUID 与 WireGuard 密钥对；如设�
 ## 停用与清理清单
 
 - [ ] 临时停用时，在 Windows 和手机关掉隧道。结束整个方案时，从各设备移除配置。若单个设备丢失，从服务端移除该设备的 WireGuard 对端公钥。
-- [ ] 退役前确认用户已批准删除，必要资料只保存到本地安全位置。删除 Ohio 中对应的 Lightsail 实例。Lightsail 实例普通停机仍计费，删除才停止实例小时费。 [Lightsail 计费 FAQ](https://aws.amazon.com/lightsail/faq/) · [删除 Lightsail 实例](https://docs.aws.amazon.com/lightsail/latest/userguide/delete-an-amazon-lightsail-instance.html)
+- [ ] 退役前确认用户已批准删除，必要资料只保存到本地安全位置。删除 Ohio 中对应的 Lightsail 实例 `private-ohio-exit`，并**立即释放/删除已绑定的静态 IP `private-ohio-exit-ip`**（未绑定到实例的静态 IP 会继续计费）。Lightsail 实例普通停机仍计费，删除才停止实例小时费。 [Lightsail 计费 FAQ](https://aws.amazon.com/lightsail/faq/) · [删除 Lightsail 实例](https://docs.aws.amazon.com/lightsail/latest/userguide/delete-an-amazon-lightsail-instance.html)
 - [ ] 用 Ohio 资源清单核实实例已消失，并检查本方案名下有无遗留的静态 IP、快照或额外磁盘。若后来另有添加，清理前逐项确认归属和删除授权。
 - [ ] 按 AWS 支持确认的账单延迟复查用量和应付金额，覆盖删除前最后一个计费窗口。移除本地保存的实际密钥，保留本目录的空白模板即可。
