@@ -1,0 +1,55 @@
+#!name=Ohio Private AI Split
+#!desc=Route AI services (OpenAI/ChatGPT, Claude, Gemini, Perplexity, Grok, Copilot) via private-ohio-exit without overwriting default_proxy_list.conf. Replace __OHIO_POLICY__ with your Shadowrocket WireGuard node name (e.g. private-ohio-exit) or policy group.
+
+[Rule]
+# Keep the Lightsail endpoint itself direct so default_proxy_list.conf (18.208.0.0/13 => PROXY) does not loop it
+IP-CIDR,__LIGHTSAIL_PUBLIC_IPV4__/32,DIRECT,no-resolve
+
+# OpenAI / ChatGPT (core + auth + captcha + voice + static storage)
+DOMAIN-SUFFIX,chatgpt.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,openai.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,oaistatic.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,oaiusercontent.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,ai.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,auth0.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,challenges.cloudflare.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,client-api.arkoselabs.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,openai-api.arkoselabs.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,chatgpt.livekit.cloud,__OHIO_POLICY__
+DOMAIN-SUFFIX,host.livekit.cloud,__OHIO_POLICY__
+DOMAIN-SUFFIX,turn.livekit.cloud,__OHIO_POLICY__
+DOMAIN-SUFFIX,api.statsig.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,events.statsigapi.net,__OHIO_POLICY__
+DOMAIN-SUFFIX,featuregates.org,__OHIO_POLICY__
+DOMAIN-SUFFIX,openaiapi-site.azureedge.net,__OHIO_POLICY__
+DOMAIN-SUFFIX,openaicom.imgix.net,__OHIO_POLICY__
+DOMAIN,chat.openai.com.cdn.cloudflare.net,__OHIO_POLICY__
+DOMAIN,openaicom-api-bdcpf8c6d2e9atf6.z01.azurefd.net,__OHIO_POLICY__
+DOMAIN,openaicomproductionae4b.blob.core.windows.net,__OHIO_POLICY__
+DOMAIN,production-openaicom-storage.azureedge.net,__OHIO_POLICY__
+
+# Anthropic / Claude
+DOMAIN-SUFFIX,anthropic.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,claude.ai,__OHIO_POLICY__
+DOMAIN-SUFFIX,claude.com,__OHIO_POLICY__
+
+# Google Gemini / AI Studio (evaluated before default_proxy_list.conf Google => PROXY)
+DOMAIN,ai.google.dev,__OHIO_POLICY__
+DOMAIN,alkalimakersuite-pa.clients6.google.com,__OHIO_POLICY__
+DOMAIN,generativelanguage.googleapis.com,__OHIO_POLICY__
+DOMAIN,makersuite.google.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,aistudio.google.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,bard.google.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,deepmind.google,__OHIO_POLICY__
+DOMAIN-SUFFIX,gemini.google.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,generativeai.google,__OHIO_POLICY__
+DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,__OHIO_POLICY__
+DOMAIN-SUFFIX,robinfrontend-pa.googleapis.com,__OHIO_POLICY__
+
+# Perplexity / xAI Grok / Microsoft Copilot
+DOMAIN-SUFFIX,perplexity.ai,__OHIO_POLICY__
+DOMAIN-SUFFIX,pplx.ai,__OHIO_POLICY__
+DOMAIN-SUFFIX,x.ai,__OHIO_POLICY__
+DOMAIN-SUFFIX,grok.com,__OHIO_POLICY__
+DOMAIN,copilot.microsoft.com,__OHIO_POLICY__

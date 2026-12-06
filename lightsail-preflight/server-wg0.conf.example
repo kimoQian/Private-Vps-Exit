@@ -1,0 +1,15 @@
+[Interface]
+Address = 10.66.85.1/24
+ListenPort = 51820
+PrivateKey = __SERVER_PRIVATE_KEY__
+MTU = 1380
+
+[Peer]
+# Windows
+PublicKey = __WINDOWS_PUBLIC_KEY__
+AllowedIPs = 10.66.85.2/32
+
+[Peer]
+# Phone
+PublicKey = __PHONE_PUBLIC_KEY__
+AllowedIPs = 10.66.85.3/32

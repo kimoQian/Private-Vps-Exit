@@ -1,0 +1,13 @@
+[Interface]
+PrivateKey = __PHONE_PRIVATE_KEY__
+Address = 10.66.85.3/32, fd66:85::3/128
+DNS = 1.1.1.1
+MTU = 1380
+
+[Peer]
+PublicKey = __SERVER_PUBLIC_KEY__
+Endpoint = __LIGHTSAIL_PUBLIC_IPV4__:51820
+# While this fallback is enabled, route both address families into the tunnel.
+# The server forwards public IPv4 only. Verify IPv6 behavior on the device before use.
+AllowedIPs = 0.0.0.0/0, ::/0
+PersistentKeepalive = 25
