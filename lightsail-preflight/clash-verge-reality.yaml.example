@@ -1,0 +1,291 @@
+mixed-port: 18786
+allow-lan: false
+bind-address: 127.0.0.1
+mode: rule
+log-level: info
+ipv6: true
+tun:
+  enable: false
+proxies:
+  - name: Ohio-Reality
+    type: vless
+    server: __LIGHTSAIL_PUBLIC_IPV4__
+    port: __SERVER_PORT__
+    uuid: __WINDOWS_UUID__
+    network: tcp
+    tls: true
+    udp: true
+    flow: xtls-rprx-vision
+    servername: __REALITY_SNI__
+    reality-opts:
+      public-key: __REALITY_PUBLIC_KEY__
+      short-id: __REALITY_SHORT_ID__
+    client-fingerprint: chrome
+proxy-groups:
+  - name: Ohio
+    type: select
+    proxies:
+      - Ohio-Reality
+rules:
+  - IP-CIDR,__LIGHTSAIL_PUBLIC_IPV4__/32,DIRECT,no-resolve
+
+  # Exact domains
+  - DOMAIN,chat.openai.com.cdn.cloudflare.net,Ohio
+  - DOMAIN,openaicom-api-bdcpf8c6d2e9atf6.z01.azurefd.net,Ohio
+  - DOMAIN,openaicomproductionae4b.blob.core.windows.net,Ohio
+  - DOMAIN,production-openaicom-storage.azureedge.net,Ohio
+  - DOMAIN,ai.google.dev,Ohio
+  - DOMAIN,alkalimakersuite-pa.clients6.google.com,Ohio
+  - DOMAIN,generativelanguage.googleapis.com,Ohio
+  - DOMAIN,makersuite.google.com,Ohio
+  - DOMAIN,copilot.microsoft.com,Ohio
+  - DOMAIN,youtubei.googleapis.com,Ohio
+
+  # AI (OpenAI / Claude / Gemini / Perplexity / Grok / Cursor / HuggingFace)
+  - DOMAIN-SUFFIX,chatgpt.com,Ohio
+  - DOMAIN-SUFFIX,openai.com,Ohio
+  - DOMAIN-SUFFIX,oaistatic.com,Ohio
+  - DOMAIN-SUFFIX,oaiusercontent.com,Ohio
+  - DOMAIN-SUFFIX,ai.com,Ohio
+  - DOMAIN-SUFFIX,auth0.com,Ohio
+  - DOMAIN-SUFFIX,challenges.cloudflare.com,Ohio
+  - DOMAIN-SUFFIX,client-api.arkoselabs.com,Ohio
+  - DOMAIN-SUFFIX,openai-api.arkoselabs.com,Ohio
+  - DOMAIN-SUFFIX,chatgpt.livekit.cloud,Ohio
+  - DOMAIN-SUFFIX,host.livekit.cloud,Ohio
+  - DOMAIN-SUFFIX,turn.livekit.cloud,Ohio
+  - DOMAIN-SUFFIX,api.statsig.com,Ohio
+  - DOMAIN-SUFFIX,events.statsigapi.net,Ohio
+  - DOMAIN-SUFFIX,featuregates.org,Ohio
+  - DOMAIN-SUFFIX,openaiapi-site.azureedge.net,Ohio
+  - DOMAIN-SUFFIX,openaicom.imgix.net,Ohio
+  - DOMAIN-SUFFIX,anthropic.com,Ohio
+  - DOMAIN-SUFFIX,claude.ai,Ohio
+  - DOMAIN-SUFFIX,claude.com,Ohio
+  - DOMAIN-SUFFIX,aistudio.google.com,Ohio
+  - DOMAIN-SUFFIX,bard.google.com,Ohio
+  - DOMAIN-SUFFIX,deepmind.google,Ohio
+  - DOMAIN-SUFFIX,gemini.google.com,Ohio
+  - DOMAIN-SUFFIX,generativeai.google,Ohio
+  - DOMAIN-SUFFIX,proactivebackend-pa.googleapis.com,Ohio
+  - DOMAIN-SUFFIX,aisandbox-pa.googleapis.com,Ohio
+  - DOMAIN-SUFFIX,robinfrontend-pa.googleapis.com,Ohio
+  - DOMAIN-SUFFIX,perplexity.ai,Ohio
+  - DOMAIN-SUFFIX,pplx.ai,Ohio
+  - DOMAIN-SUFFIX,x.ai,Ohio
+  - DOMAIN-SUFFIX,grok.com,Ohio
+  - DOMAIN-SUFFIX,cursor.com,Ohio
+  - DOMAIN-SUFFIX,cursor.sh,Ohio
+  - DOMAIN-SUFFIX,huggingface.co,Ohio
+  - DOMAIN-SUFFIX,poe.com,Ohio
+
+  # X / Twitter
+  - DOMAIN-SUFFIX,x.com,Ohio
+  - DOMAIN-SUFFIX,twitter.com,Ohio
+  - DOMAIN-SUFFIX,t.co,Ohio
+  - DOMAIN-SUFFIX,twimg.com,Ohio
+  - DOMAIN-SUFFIX,twimg.co,Ohio
+  - DOMAIN-SUFFIX,twimg.org,Ohio
+  - DOMAIN-SUFFIX,twttr.com,Ohio
+  - DOMAIN-SUFFIX,twttr.net,Ohio
+  - DOMAIN-SUFFIX,twvid.com,Ohio
+  - DOMAIN-SUFFIX,tweetdeck.com,Ohio
+  - DOMAIN-SUFFIX,ads-twitter.com,Ohio
+  - DOMAIN-SUFFIX,cms-twdigitalassets.com,Ohio
+  - DOMAIN-SUFFIX,periscope.tv,Ohio
+  - DOMAIN-SUFFIX,pscp.tv,Ohio
+
+  # YouTube
+  - DOMAIN-SUFFIX,youtube.com,Ohio
+  - DOMAIN-SUFFIX,youtu.be,Ohio
+  - DOMAIN-SUFFIX,yt.be,Ohio
+  - DOMAIN-SUFFIX,googlevideo.com,Ohio
+  - DOMAIN-SUFFIX,ytimg.com,Ohio
+  - DOMAIN-SUFFIX,ggpht.com,Ohio
+  - DOMAIN-SUFFIX,youtube-nocookie.com,Ohio
+  - DOMAIN-SUFFIX,youtubegaming.com,Ohio
+  - DOMAIN-SUFFIX,youtubekids.com,Ohio
+  - DOMAIN-SUFFIX,youtubeeducation.com,Ohio
+  - DOMAIN-SUFFIX,withyoutube.com,Ohio
+  - DOMAIN-SUFFIX,gvt1.com,Ohio
+  - DOMAIN-SUFFIX,gvt2.com,Ohio
+  - DOMAIN-SUFFIX,gvt3.com,Ohio
+
+  # Google
+  - DOMAIN-SUFFIX,google.com,Ohio
+  - DOMAIN-SUFFIX,google.com.hk,Ohio
+  - DOMAIN-SUFFIX,google.co.jp,Ohio
+  - DOMAIN-SUFFIX,google.co.uk,Ohio
+  - DOMAIN-SUFFIX,google.cn,Ohio
+  - DOMAIN-SUFFIX,googleapis.com,Ohio
+  - DOMAIN-SUFFIX,gstatic.com,Ohio
+  - DOMAIN-SUFFIX,googleusercontent.com,Ohio
+  - DOMAIN-SUFFIX,googledrive.com,Ohio
+  - DOMAIN-SUFFIX,gmail.com,Ohio
+  - DOMAIN-SUFFIX,googlemail.com,Ohio
+  - DOMAIN-SUFFIX,googleblog.com,Ohio
+  - DOMAIN-SUFFIX,googlescholar.com,Ohio
+  - DOMAIN-SUFFIX,googlesource.com,Ohio
+  - DOMAIN-SUFFIX,googleplay.com,Ohio
+  - DOMAIN-SUFFIX,googlestore.com,Ohio
+  - DOMAIN-SUFFIX,googlephotos.com,Ohio
+  - DOMAIN-SUFFIX,googlemaps.com,Ohio
+  - DOMAIN-SUFFIX,googledomains.com,Ohio
+  - DOMAIN-SUFFIX,google.dev,Ohio
+  - DOMAIN-SUFFIX,g.co,Ohio
+  - DOMAIN-SUFFIX,goo.gl,Ohio
+  - DOMAIN-SUFFIX,g.page,Ohio
+  - DOMAIN-SUFFIX,g.dev,Ohio
+  - DOMAIN-SUFFIX,1e100.net,Ohio
+  - DOMAIN-SUFFIX,appspot.com,Ohio
+  - DOMAIN-SUFFIX,blogspot.com,Ohio
+  - DOMAIN-SUFFIX,blogger.com,Ohio
+  - DOMAIN-SUFFIX,chrome.com,Ohio
+  - DOMAIN-SUFFIX,chromium.org,Ohio
+  - DOMAIN-SUFFIX,android.com,Ohio
+  - DOMAIN-SUFFIX,firebaseapp.com,Ohio
+  - DOMAIN-SUFFIX,firebaseio.com,Ohio
+  - DOMAIN-SUFFIX,web.app,Ohio
+  - DOMAIN-SUFFIX,run.app,Ohio
+  - DOMAIN-SUFFIX,gcr.io,Ohio
+  - DOMAIN-SUFFIX,golang.org,Ohio
+  - DOMAIN-SUFFIX,go.dev,Ohio
+  - DOMAIN-SUFFIX,flutter.dev,Ohio
+  - DOMAIN-SUFFIX,dart.dev,Ohio
+  - DOMAIN-SUFFIX,kaggle.com,Ohio
+  - DOMAIN-SUFFIX,recaptcha.net,Ohio
+  - DOMAIN-SUFFIX,abc.xyz,Ohio
+  - DOMAIN-SUFFIX,deepmind.com,Ohio
+  - DOMAIN-SUFFIX,withgoogle.com,Ohio
+  - DOMAIN-SUFFIX,pki.goog,Ohio
+  - DOMAIN-SUFFIX,waymo.com,Ohio
+  - DOMAIN-SUFFIX,tensorflow.org,Ohio
+
+  # Telegram
+  - DOMAIN-SUFFIX,t.me,Ohio
+  - DOMAIN-SUFFIX,telegram.org,Ohio
+  - DOMAIN-SUFFIX,telegram.me,Ohio
+  - DOMAIN-SUFFIX,tdesktop.com,Ohio
+  - DOMAIN-SUFFIX,telegra.ph,Ohio
+  - DOMAIN-SUFFIX,telesco.pe,Ohio
+  - DOMAIN-SUFFIX,tx.me,Ohio
+  - DOMAIN-SUFFIX,tg.dev,Ohio
+  - DOMAIN-SUFFIX,fragment.com,Ohio
+
+  # Instagram / Meta
+  - DOMAIN-SUFFIX,instagram.com,Ohio
+  - DOMAIN-SUFFIX,cdninstagram.com,Ohio
+  - DOMAIN-SUFFIX,instagr.am,Ohio
+  - DOMAIN-SUFFIX,ig.me,Ohio
+  - DOMAIN-SUFFIX,igcdn.com,Ohio
+  - DOMAIN-SUFFIX,threads.net,Ohio
+  - DOMAIN-SUFFIX,threads.com,Ohio
+  - DOMAIN-SUFFIX,facebook.com,Ohio
+  - DOMAIN-SUFFIX,fb.com,Ohio
+  - DOMAIN-SUFFIX,fb.me,Ohio
+  - DOMAIN-SUFFIX,fbcdn.net,Ohio
+  - DOMAIN-SUFFIX,fbcdn.com,Ohio
+  - DOMAIN-SUFFIX,fbsbx.com,Ohio
+  - DOMAIN-SUFFIX,messenger.com,Ohio
+  - DOMAIN-SUFFIX,m.me,Ohio
+  - DOMAIN-SUFFIX,meta.com,Ohio
+  - DOMAIN-SUFFIX,whatsapp.com,Ohio
+  - DOMAIN-SUFFIX,whatsapp.net,Ohio
+  - DOMAIN-SUFFIX,wa.me,Ohio
+
+  # Common Dev / Community / Knowledge / Tools
+  - DOMAIN-SUFFIX,github.com,Ohio
+  - DOMAIN-SUFFIX,github.io,Ohio
+  - DOMAIN-SUFFIX,githubassets.com,Ohio
+  - DOMAIN-SUFFIX,githubusercontent.com,Ohio
+  - DOMAIN-SUFFIX,githubapp.com,Ohio
+  - DOMAIN-SUFFIX,gitlab.com,Ohio
+  - DOMAIN-SUFFIX,stackoverflow.com,Ohio
+  - DOMAIN-SUFFIX,stackexchange.com,Ohio
+  - DOMAIN-SUFFIX,docker.com,Ohio
+  - DOMAIN-SUFFIX,docker.io,Ohio
+  - DOMAIN-SUFFIX,dockerhub.com,Ohio
+  - DOMAIN-SUFFIX,npmjs.org,Ohio
+  - DOMAIN-SUFFIX,pypi.org,Ohio
+  - DOMAIN-SUFFIX,vercel.com,Ohio
+  - DOMAIN-SUFFIX,vercel.app,Ohio
+  - DOMAIN-SUFFIX,netlify.com,Ohio
+  - DOMAIN-SUFFIX,cloudflare.com,Ohio
+  - DOMAIN-SUFFIX,workers.dev,Ohio
+  - DOMAIN-SUFFIX,pages.dev,Ohio
+  - DOMAIN-SUFFIX,wikipedia.org,Ohio
+  - DOMAIN-SUFFIX,wikimedia.org,Ohio
+  - DOMAIN-SUFFIX,wikidata.org,Ohio
+  - DOMAIN-SUFFIX,wiktionary.org,Ohio
+  - DOMAIN-SUFFIX,reddit.com,Ohio
+  - DOMAIN-SUFFIX,redd.it,Ohio
+  - DOMAIN-SUFFIX,redditmedia.com,Ohio
+  - DOMAIN-SUFFIX,redditstatic.com,Ohio
+  - DOMAIN-SUFFIX,discord.com,Ohio
+  - DOMAIN-SUFFIX,discord.gg,Ohio
+  - DOMAIN-SUFFIX,discord.media,Ohio
+  - DOMAIN-SUFFIX,discordapp.com,Ohio
+  - DOMAIN-SUFFIX,discordapp.net,Ohio
+  - DOMAIN-SUFFIX,medium.com,Ohio
+  - DOMAIN-SUFFIX,quora.com,Ohio
+  - DOMAIN-SUFFIX,v2ex.com,Ohio
+  - DOMAIN-SUFFIX,pinterest.com,Ohio
+  - DOMAIN-SUFFIX,pinimg.com,Ohio
+  - DOMAIN-SUFFIX,twitch.tv,Ohio
+  - DOMAIN-SUFFIX,ttvnw.net,Ohio
+  - DOMAIN-SUFFIX,jtvnw.net,Ohio
+  - DOMAIN-SUFFIX,pixiv.net,Ohio
+  - DOMAIN-SUFFIX,pximg.net,Ohio
+  - DOMAIN-SUFFIX,fanbox.cc,Ohio
+  - DOMAIN-SUFFIX,spotify.com,Ohio
+  - DOMAIN-SUFFIX,scdn.co,Ohio
+  - DOMAIN-SUFFIX,soundcloud.com,Ohio
+  - DOMAIN-SUFFIX,sndcdn.com,Ohio
+  - DOMAIN-SUFFIX,vimeo.com,Ohio
+  - DOMAIN-SUFFIX,bbc.com,Ohio
+  - DOMAIN-SUFFIX,bbc.co.uk,Ohio
+  - DOMAIN-SUFFIX,nytimes.com,Ohio
+  - DOMAIN-SUFFIX,reuters.com,Ohio
+  - DOMAIN-SUFFIX,bloomberg.com,Ohio
+  - DOMAIN-SUFFIX,wsj.com,Ohio
+  - DOMAIN-SUFFIX,economist.com,Ohio
+  - DOMAIN-SUFFIX,archive.org,Ohio
+  - DOMAIN-SUFFIX,notion.so,Ohio
+  - DOMAIN-SUFFIX,notion.site,Ohio
+  - DOMAIN-SUFFIX,dropbox.com,Ohio
+  - DOMAIN-SUFFIX,dropboxusercontent.com,Ohio
+  - DOMAIN-SUFFIX,dropboxstatic.com,Ohio
+  - DOMAIN-SUFFIX,mega.nz,Ohio
+  - DOMAIN-SUFFIX,1password.com,Ohio
+  - DOMAIN-SUFFIX,duckduckgo.com,Ohio
+  - DOMAIN-SUFFIX,zoom.us,Ohio
+  - DOMAIN-SUFFIX,slack.com,Ohio
+  - DOMAIN-SUFFIX,slack-edge.com,Ohio
+  - DOMAIN-SUFFIX,linkedin.com,Ohio
+  - DOMAIN-SUFFIX,licdn.com,Ohio
+  - DOMAIN-SUFFIX,onedrive.live.com,Ohio
+  - DOMAIN-SUFFIX,onedrive.com,Ohio
+  - DOMAIN-SUFFIX,bing.com,Ohio
+  - DOMAIN-SUFFIX,arxiv.org,Ohio
+  - DOMAIN-SUFFIX,biorxiv.org,Ohio
+  - DOMAIN-SUFFIX,semanticscholar.org,Ohio
+  - DOMAIN-SUFFIX,researchgate.net,Ohio
+  - DOMAIN-SUFFIX,zotero.org,Ohio
+  - DOMAIN-SUFFIX,doi.org,Ohio
+  - DOMAIN-SUFFIX,ieee.org,Ohio
+  - DOMAIN-SUFFIX,acm.org,Ohio
+  - DOMAIN-SUFFIX,nature.com,Ohio
+  - DOMAIN-SUFFIX,science.org,Ohio
+  - DOMAIN-SUFFIX,springer.com,Ohio
+  - DOMAIN-SUFFIX,sciencedirect.com,Ohio
+  - DOMAIN-SUFFIX,wiley.com,Ohio
+
+  # Telegram IP ranges
+  - IP-CIDR,91.105.192.0/23,Ohio,no-resolve
+  - IP-CIDR,91.108.0.0/16,Ohio,no-resolve
+  - IP-CIDR,95.161.64.0/20,Ohio,no-resolve
+  - IP-CIDR,109.239.140.0/24,Ohio,no-resolve
+  - IP-CIDR,149.154.160.0/20,Ohio,no-resolve
+  - IP-CIDR,185.76.151.0/24,Ohio,no-resolve
+
+  - MATCH,DIRECT

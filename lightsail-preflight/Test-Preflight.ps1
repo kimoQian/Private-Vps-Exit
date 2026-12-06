@@ -3,6 +3,9 @@ param(
     [Parameter()]
     [string] $SingBoxPath,
 
+    [Parameter()]
+    [string] $MihomoPath,
+
     [Parameter(Mandatory, ParameterSetName = 'Traffic')]
     [ValidateScript({ $_ -ge 0 })]
     [decimal] $MonthlyIngressGB,
@@ -18,15 +21,19 @@ function Assert-Preflight([bool] $Condition, [string] $Message) {
     if (-not $Condition) { throw $Message }
 }
 
+$repoRoot = Split-Path -Parent $PSScriptRoot
 $server = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'server-wg0.conf.example') -Raw
 $serverRealityText = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'server-singbox-reality.json.example') -Raw
 $serverReality = ConvertFrom-Json -InputObject $serverRealityText
 $firewall = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'server-egress.nft.example') -Raw
 $phone = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'phone-manual-tunnel.conf.example') -Raw
+$clashReality = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'clash-verge-reality.yaml.example') -Raw
 $shadowrocketModule = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'shadowrocket-ohio-ai.sgmodule.example') -Raw
 $shadowrocketStandalone = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'shadowrocket-ohio-ai-standalone.conf.example') -Raw
 $clientText = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'client-domain-split.json.example') -Raw
 $client = ConvertFrom-Json -InputObject $clientText
+$installScript = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts\install-server.sh') -Raw
+$renderScript = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts\Render-ClientConfigs.ps1') -Raw
 
 $port = [regex]::Match($server, '(?m)^ListenPort[ \t]*=[ \t]*(\d+)[ \t]*\r?$').Groups[1].Value
 $peers = @([regex]::Matches($server, '(?m)^AllowedIPs[ \t]*=[ \t]*(10\.66\.85\.\d+)/32[ \t]*\r?$') |
@@ -51,16 +58,32 @@ Assert-Preflight ($client.route.final -eq 'direct' -and $client.dns.final -eq 'd
 
 $clientDomains = @($selectedSites[0].rules[0].domain)
 $clientSuffixes = @($selectedSites[0].rules[0].domain_suffix)
+$clientCidrs = @($selectedSites[0].rules[0].ip_cidr)
+
 Assert-Preflight ($shadowrocketModule.Contains('IP-CIDR,__LIGHTSAIL_PUBLIC_IPV4__/32,DIRECT,no-resolve')) 'Shadowrocket module must bypass the Lightsail public IPv4.'
 Assert-Preflight ($shadowrocketStandalone.Contains('IP-CIDR,__LIGHTSAIL_PUBLIC_IPV4__/32,DIRECT,no-resolve') -and
     $shadowrocketStandalone.Contains('FINAL,DIRECT')) 'Shadowrocket standalone config must bypass Lightsail IPv4 and default to DIRECT.'
+Assert-Preflight ($clashReality.Contains('server: __LIGHTSAIL_PUBLIC_IPV4__') -and
+    $clashReality.Contains('uuid: __WINDOWS_UUID__') -and
+    $clashReality.Contains('public-key: __REALITY_PUBLIC_KEY__') -and
+    $clashReality.Contains('short-id: __REALITY_SHORT_ID__') -and
+    $clashReality.Contains('IP-CIDR,__LIGHTSAIL_PUBLIC_IPV4__/32,DIRECT,no-resolve') -and
+    $clashReality.Contains('- MATCH,DIRECT')) 'Clash Verge VLESS-Reality template is missing required placeholders or default DIRECT rule.'
+
 foreach ($d in $clientDomains) {
     Assert-Preflight ($shadowrocketModule.Contains("DOMAIN,$d,__OHIO_POLICY__")) "Shadowrocket module is missing exact domain '$d'."
     Assert-Preflight ($shadowrocketStandalone.Contains("DOMAIN,$d,PROXY")) "Shadowrocket standalone config is missing exact domain '$d'."
+    Assert-Preflight ($clashReality.Contains("- DOMAIN,$d,Ohio")) "Clash Verge template is missing exact domain '$d'."
 }
 foreach ($s in $clientSuffixes) {
     Assert-Preflight ($shadowrocketModule.Contains("DOMAIN-SUFFIX,$s,__OHIO_POLICY__")) "Shadowrocket module is missing domain suffix '$s'."
     Assert-Preflight ($shadowrocketStandalone.Contains("DOMAIN-SUFFIX,$s,PROXY")) "Shadowrocket standalone config is missing domain suffix '$s'."
+    Assert-Preflight ($clashReality.Contains("- DOMAIN-SUFFIX,$s,Ohio")) "Clash Verge template is missing domain suffix '$s'."
+}
+foreach ($c in $clientCidrs) {
+    Assert-Preflight ($shadowrocketModule.Contains("IP-CIDR,$c,__OHIO_POLICY__,no-resolve")) "Shadowrocket module is missing IP-CIDR '$c'."
+    Assert-Preflight ($shadowrocketStandalone.Contains("IP-CIDR,$c,PROXY,no-resolve")) "Shadowrocket standalone config is missing IP-CIDR '$c'."
+    Assert-Preflight ($clashReality.Contains("- IP-CIDR,$c,Ohio,no-resolve")) "Clash Verge template is missing IP-CIDR '$c'."
 }
 
 Assert-Preflight ($serverReality.inbounds[0].type -eq 'vless' -and
@@ -73,7 +96,8 @@ Assert-Preflight ($serverReality.inbounds[0].type -eq 'vless' -and
     $serverRealityText.Contains('"ip_is_private": true')) 'VLESS Reality server template must isolate device UUIDs and reject private destinations.'
 
 $sensitivePattern = '(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{43}=(?![A-Za-z0-9+/])|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b'
-Assert-Preflight (($server + $serverRealityText + $firewall + $phone + $shadowrocketModule + $shadowrocketStandalone + $clientText) -notmatch $sensitivePattern) 'A key-like or UUID value was found. Keep only placeholders in the repository templates.'
+$allTrackedText = $server + $serverRealityText + $firewall + $phone + $clashReality + $shadowrocketModule + $shadowrocketStandalone + $clientText + $installScript + $renderScript
+Assert-Preflight ($allTrackedText -notmatch $sensitivePattern) 'A key-like or UUID value was found. Keep only placeholders in the repository templates and scripts.'
 
 if ($SingBoxPath) {
     $singBox = (Resolve-Path -LiteralPath $SingBoxPath).Path
@@ -104,7 +128,31 @@ if ($SingBoxPath) {
     'PASS: sing-box parsed both synthetic device configurations.'
 }
 
-'PASS: template placeholders, device addresses, AI domain rules, and firewall guards are consistent.'
+if ($MihomoPath) {
+    $mihomo = (Resolve-Path -LiteralPath $MihomoPath).Path
+    $scratch = Join-Path ([IO.Path]::GetTempPath()) ('lightsail-mihomo-' + [guid]::NewGuid().ToString('N'))
+    New-Item -Path $scratch -ItemType Directory | Out-Null
+    $scratchYaml = Join-Path $scratch 'synthetic-clash.yaml'
+    try {
+        $syntheticYaml = $clashReality.Replace('__LIGHTSAIL_PUBLIC_IPV4__', '192.0.2.2').
+            Replace('__SERVER_PORT__', '443').
+            Replace('__WINDOWS_UUID__', '00000000-0000-4000-8000-000000000001').
+            Replace('__REALITY_SNI__', 'www.apple.com').
+            Replace('__REALITY_PUBLIC_KEY__', 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA').
+            Replace('__REALITY_SHORT_ID__', '0123456789abcdef')
+        Assert-Preflight ($syntheticYaml -notmatch '__[A-Z0-9_]+__') 'An unresolved Clash Verge placeholder remains.'
+        [IO.File]::WriteAllText($scratchYaml, $syntheticYaml, [System.Text.UTF8Encoding]::new($false))
+        & $mihomo -t -f $scratchYaml *> $null
+        Assert-Preflight ($LASTEXITCODE -eq 0) 'Mihomo rejected synthetic Clash Verge configuration.'
+    }
+    finally {
+        if (Test-Path -LiteralPath $scratchYaml) { Remove-Item -LiteralPath $scratchYaml }
+        Remove-Item -LiteralPath $scratch
+    }
+    'PASS: Mihomo parsed the synthetic Clash Verge VLESS-Reality configuration.'
+}
+
+'PASS: template placeholders, device addresses, routing rules, scripts, and firewall guards are consistent.'
 
 if ($PSCmdlet.ParameterSetName -eq 'Traffic') {
     $allowanceGB = [decimal] 1024
