@@ -8,9 +8,9 @@
 [![Server](https://img.shields.io/badge/Server-Ubuntu%2024.04%20%7C%20sing--box-0f766e?style=flat-square)](./scripts/install-server.sh)
 [![Clients](https://img.shields.io/badge/Clients-Clash%20Verge%20Rev%20%26%20Shadowrocket-7c3aed?style=flat-square)](#step-3生成并导入客户端配置)
 [![Security](https://img.shields.io/badge/Security-nftables%20%2B%20Non--Root-15803d?style=flat-square)](#安全设计)
-[![Cost](https://img.shields.io/badge/AWS%20Lightsail-%245%2Fmo%20%7C%201TB-ea580c?style=flat-square)](#费用与配额须知)
+[![Cost](https://img.shields.io/badge/AWS%20Lightsail-%245%2Fmo%20%7C%201TB-ea580c?style=flat-square)](#step-0选购与开通-vps-订阅)
 
-[架构设计](#架构设计) · [项目结构](#项目结构) · [快速开始](#快速开始) · [分流与验收](#step-4分流策略与验收) · [排障指南](#常见问题排查) · [日常运维](#step-5日常维护与安全退役)
+[架构设计](#架构设计) · [项目结构](#项目结构) · [选购与开通](#step-0选购与开通-vps-订阅) · [快速开始](#快速开始) · [分流与验收](#step-4分流策略与验收) · [排障指南](#常见问题排查) · [日常运维](#step-5日常维护与安全退役)
 
 </div>
 
@@ -97,15 +97,24 @@ flowchart LR
 
 ---
 
-## 费用与配额须知
+## Step 0：选购与开通 VPS 订阅
 
-以 **AWS Lightsail（`us-east-2` Ohio）** 为例：
+本方案支持**任意 Ubuntu 24.04 LTS（`amd64` / `arm64`）公网 IPv4 VPS**，以下以本项目实测采用的 **AWS Lightsail（`us-east-2` Ohio）** 为例，覆盖从账号准备、套餐选购到费用风控的完整前置步骤。
+
+### 1. 账号、区域与抵扣金确认
+1. **登录 AWS 控制台并确认区域**：在 **AWS Settings → View all projects → Overview → Additional Info → Region** 确认项目选定区域（如 `us-east-2` Ohio；全新 AWS 体验下项目资源需创建在选定区域内）。
+2. **核对账单方案与抵扣金**：在 **AWS Settings → Billing** 确认当前为 Free Tier 还是 Paid Plan、是否有可用促销抵扣金及其到期日。
+   - 若希望严格控制实扣风险，可在下单前通过账单支持核实：抵扣金是否覆盖 Lightsail 小时费与超额流量、所在账单地址是否产生不适用抵扣金的税费、以及抵扣金耗尽后的停费时间点（详见 [`lightsail-preflight/README.md`](./lightsail-preflight/README.md) 中的核对清单）。
+3. **配置预算告警（强烈建议）**：在 **AWS Billing and Cost Management → Budgets** 创建月度费用告警（例如设置阈值 \$1 / \$5），并按需在 **AWS Settings → Billing** 配置项目支出限制，避免流量异常超额时无感知。
+
+### 2. 推荐套餐与计费规则
 
 | 项目 | 规格 / 规则 |
 | --- | --- |
-| **推荐实例套餐** | Linux/Unix → OS Only → **Ubuntu 24.04 LTS** → Dual-stack → **`nano_3_0`**（2 vCPU / 0.5 GB RAM / 20 GB SSD，**\$5/月**） |
-| **月传输配额** | **1024 GB/月**（入站 + 出站合并计量 ≈ **512 GB 实际代理流量**，日均约 17 GB），超额公网出站 **\$0.09/GB** |
+| **推荐实例套餐** | Linux/Unix → OS Only → **Ubuntu 24.04 LTS** → Dual-stack → **`nano_3_0`**（2 vCPU / 0.5 GB RAM / 20 GB SSD，**\$5/月**，按小时计费且受月封顶价限制） |
+| **月传输配额** | **1024 GB/月**（入站 + 出站合并计量 ≈ **512 GB 实际代理流量**，日均约 17 GB），Ohio 超额公网出站 **\$0.09/GB** |
 | **静态 IP 计费** | 绑定在 Lightsail 实例上 **免费（\$0）**；若实例删除后遗留未绑定的静态 IP，将按小时单独计费 |
+| **不要误选的附加项** | 保持不勾选自动快照（Automatic snapshots）、额外磁盘、负载均衡，避免额外月费 |
 
 > [!WARNING]
 > **停机仍计费**：Lightsail 普通「停止（Stop）」实例仍按小时计费。彻底停用时必须 **删除实例** 并 **立即释放/删除静态 IP**。
@@ -114,23 +123,49 @@ flowchart LR
 
 ## 快速开始
 
-### Step 1：创建 VPS、绑定静态 IP 与配置防火墙
+### Step 1：创建实例、准备 SSH 密钥、绑定静态 IP 与防火墙
 
-1. 在选定区域（如 `us-east-2`）创建 Lightsail 实例：**Ubuntu 24.04 LTS → Dual-stack → `nano_3_0`**（例：`private-ohio-exit`）。
-2. 在实例「Networking」页分配并绑定同区域静态 IP（例：`private-ohio-exit-ip`），记下固定公网 IPv4。
-3. 收紧 **IPv4 防火墙**（IPv6 入站保持关闭）：
+#### 1. 在 AWS Lightsail 控制台购买并创建实例
+1. 打开 **AWS Management Console → Lightsail → Instances → Create instance**。
+2. **Instance location**：确认为你的选定区域（例：`Ohio (us-east-2)`，可用区默认即可）。
+3. **Pick your instance image**：
+   - 平台选 **`Linux/Unix`**
+   - 镜像选 **`OS Only`** → **`Ubuntu 24.04 LTS`**
+4. **Optional — Change SSH key pair**：点击新建或下载专属 SSH 密钥对（`.pem`），保存到本机安全目录（如 `%LOCALAPPDATA%\PrivateOhioExit\`），**不要放进 Git 仓库**。
+5. **Choose your network type**：选择 **`Dual-stack`**（双栈；后续防火墙保持关闭 IPv6 入站）。
+6. **Choose your instance plan**：选择 **\$5/month（`nano_3_0`）**，仅创建 `1` 台。
+7. **Identify your instance**：输入实例名（如 `private-ohio-exit`），点击 **Create instance**，等待状态变为 `Running`。
+
+#### 2. 绑定静态 IP 与收紧防火墙
+1. 进入实例详情页 **Networking（网络）** → 点击 **Attach static IP**，创建并绑定同区域静态 IP（如 `private-ohio-exit-ip`），记下固定公网 IPv4（重启实例不再变 IP）。
+2. 在同页配置 **IPv4 Firewall**（IPv6 Firewall 保持全部关闭）：
    - **TCP `443`**：放行 `0.0.0.0/0`（VLESS + REALITY 业务端口）。
-   - **TCP `22`**：**仅放行你当前的公网 IP（`<YOUR_IP>/32`）与 `lightsail-connect`**，禁止对全网开放 22 端口。
+   - **TCP `22`**：**勾选「Restrict to IP address」仅放行你当前的公网 IP（`<YOUR_IP>/32`）**，同时保留 Lightsail 网页终端（`lightsail-connect`），禁止对 `0.0.0.0/0` 开放 22 端口。
+3. 验证首次 SSH 登录连通性（或直接点实例页的「Connect using SSH」网页终端）：
+   ```bash
+   ssh -i <your-ssh-key> ubuntu@<SERVER_IP> "uname -a"
+   ```
 
 <details>
-<summary><b>展开查看 AWS CLI 快捷命令</b></summary>
+<summary><b>展开查看 AWS CLI 一键创建实例、绑静态 IP 与配置防火墙命令</b></summary>
 
 ```powershell
-# 1. 分配并绑定静态 IP
+# 1. 创建 Lightsail 实例（us-east-2, Ubuntu 24.04 LTS, nano_3_0, Dual-stack）
+aws lightsail create-instances --region us-east-2 `
+  --instance-names private-ohio-exit `
+  --availability-zone us-east-2a `
+  --blueprint-id ubuntu_24_04 `
+  --bundle-id nano_3_0 `
+  --ip-address-type dualstack
+
+# 2. 等待实例状态变为 running 后，分配并绑定静态 IP
 aws lightsail allocate-static-ip --region us-east-2 --static-ip-name private-ohio-exit-ip
 aws lightsail attach-static-ip --region us-east-2 --static-ip-name private-ohio-exit-ip --instance-name private-ohio-exit
 
-# 2. 配置防火墙（替换 <YOUR_PUBLIC_IP>）
+# 3. 查询固定公网 IPv4
+aws lightsail get-static-ip --region us-east-2 --static-ip-name private-ohio-exit-ip --query "staticIp.ipAddress" --output text
+
+# 4. 配置防火墙（替换 <YOUR_PUBLIC_IP>）
 aws lightsail put-instance-public-ports --region us-east-2 --instance-name private-ohio-exit `
   "fromPort=443,toPort=443,protocol=tcp,cidrs=[0.0.0.0/0]" `
   "fromPort=22,toPort=22,protocol=tcp,cidrs=[<YOUR_PUBLIC_IP>/32],cidrListAliases=[lightsail-connect]"
