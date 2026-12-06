@@ -19,9 +19,12 @@ function Assert-Preflight([bool] $Condition, [string] $Message) {
 }
 
 $server = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'server-wg0.conf.example') -Raw
+$serverRealityText = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'server-singbox-reality.json.example') -Raw
+$serverReality = ConvertFrom-Json -InputObject $serverRealityText
 $firewall = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'server-egress.nft.example') -Raw
 $phone = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'phone-manual-tunnel.conf.example') -Raw
 $shadowrocketModule = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'shadowrocket-ohio-ai.sgmodule.example') -Raw
+$shadowrocketStandalone = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'shadowrocket-ohio-ai-standalone.conf.example') -Raw
 $clientText = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'client-domain-split.json.example') -Raw
 $client = ConvertFrom-Json -InputObject $clientText
 
@@ -49,15 +52,28 @@ Assert-Preflight ($client.route.final -eq 'direct' -and $client.dns.final -eq 'd
 $clientDomains = @($selectedSites[0].rules[0].domain)
 $clientSuffixes = @($selectedSites[0].rules[0].domain_suffix)
 Assert-Preflight ($shadowrocketModule.Contains('IP-CIDR,__LIGHTSAIL_PUBLIC_IPV4__/32,DIRECT,no-resolve')) 'Shadowrocket module must bypass the Lightsail public IPv4.'
+Assert-Preflight ($shadowrocketStandalone.Contains('IP-CIDR,__LIGHTSAIL_PUBLIC_IPV4__/32,DIRECT,no-resolve') -and
+    $shadowrocketStandalone.Contains('FINAL,DIRECT')) 'Shadowrocket standalone config must bypass Lightsail IPv4 and default to DIRECT.'
 foreach ($d in $clientDomains) {
     Assert-Preflight ($shadowrocketModule.Contains("DOMAIN,$d,__OHIO_POLICY__")) "Shadowrocket module is missing exact domain '$d'."
+    Assert-Preflight ($shadowrocketStandalone.Contains("DOMAIN,$d,PROXY")) "Shadowrocket standalone config is missing exact domain '$d'."
 }
 foreach ($s in $clientSuffixes) {
     Assert-Preflight ($shadowrocketModule.Contains("DOMAIN-SUFFIX,$s,__OHIO_POLICY__")) "Shadowrocket module is missing domain suffix '$s'."
+    Assert-Preflight ($shadowrocketStandalone.Contains("DOMAIN-SUFFIX,$s,PROXY")) "Shadowrocket standalone config is missing domain suffix '$s'."
 }
 
-$sensitivePattern = '(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{43}=(?![A-Za-z0-9+/])|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b'
-Assert-Preflight (($server + $firewall + $phone + $shadowrocketModule + $clientText) -notmatch $sensitivePattern) 'A key-like value was found. Keep only placeholders in the repository templates.'
+Assert-Preflight ($serverReality.inbounds[0].type -eq 'vless' -and
+    $serverReality.inbounds[0].listen_port -eq 443 -and
+    $serverReality.inbounds[0].users.Count -eq 2 -and
+    $serverReality.inbounds[0].users[0].uuid -eq '__WINDOWS_UUID__' -and
+    $serverReality.inbounds[0].users[1].uuid -eq '__IPHONE_UUID__' -and
+    $serverReality.inbounds[0].tls.reality.private_key -eq '__REALITY_PRIVATE_KEY__' -and
+    $serverRealityText.Contains('169.254.0.0/16') -and
+    $serverRealityText.Contains('"ip_is_private": true')) 'VLESS Reality server template must isolate device UUIDs and reject private destinations.'
+
+$sensitivePattern = '(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{43}=(?![A-Za-z0-9+/])|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b'
+Assert-Preflight (($server + $serverRealityText + $firewall + $phone + $shadowrocketModule + $shadowrocketStandalone + $clientText) -notmatch $sensitivePattern) 'A key-like or UUID value was found. Keep only placeholders in the repository templates.'
 
 if ($SingBoxPath) {
     $singBox = (Resolve-Path -LiteralPath $SingBoxPath).Path

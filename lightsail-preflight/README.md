@@ -1,8 +1,8 @@
 # Lightsail 私人美国出口部署前准备
 
-**状态：用户明确接受可能发生实扣后，已在 Ohio 创建一台 `private-ohio-exit`。WireGuard 和防火墙已启用；已完成 Windows WireGuard UDP 握手排障、SSH 出口修复与 AliDNS 直连修复、AI 分流域名扩充，并补充了适配 `default_proxy_list.conf` 的 iPhone Shadowrocket 模块与真机验收方案。**
+**状态：用户明确接受可能发生实扣后，已在 Ohio 创建一台 `private-ohio-exit`。服务端已启用 `sing-box` VLESS + XTLS-Vision + REALITY（TCP `443`，独立非特权用户 + `nftables` 防私网/元数据泄漏），并保留 WireGuard（UDP `51820`）与受限 SSH（TCP `22`）。Windows 校园网直连 VLESS-REALITY 与 iPhone 5G 直连 WireGuard 均已通过出口验证，并提供了无机场与有机场两套 iPhone Shadowrocket 分流方案。**
 
-初次启动时，Lightsail 用 POSIX shell 运行启动脚本，脚本因 `pipefail` 退出。已用 SSH 和 Bash 在原实例补齐配置。`wg-quick@wg0` 与 `nftables` 均已设为开机启动。Windows 实测确认 WireGuard 客户端 148 B 握手请求可直达 Ohio，服务端 `wg0` 也已向来源地址回发 92 B 握手响应，但跨境回程 UDP `51820` 在国内侧丢包导致无法完成握手；因此 Windows 端采用同一实例受限 SSH 端口（TCP `22`）建立加密转发，公网端口保持为 UDP `51820` 与受限 TCP `22`。
+初次启动时，Lightsail 用 POSIX shell 运行启动脚本，脚本因 `pipefail` 退出。已用 SSH 和 Bash 在原实例补齐配置。`wg-quick@wg0`、`nftables` 与 `sing-box` 均已设为开机启动。实测确认 iPhone 5G 可直连 WireGuard UDP `51820`，但校园网出口（Windows 有线与 iPhone 校园网 Wi-Fi）会丢弃 WireGuard 跨境 UDP 回包；因此在原实例加装了 **VLESS + XTLS-Vision + REALITY（TCP `443`）**，Windows 经校园网直连已实测通过，iPhone 无论 5G 还是校园网 Wi-Fi 均可不依赖第三方机场直连。公网端口保持为 TCP `443`、UDP `51820` 与受限 TCP `22`。
 
 ## 套餐与区域
 
@@ -47,9 +47,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\lightsail-preflight\Test-P
 | 文件 | 用途 |
 | --- | --- |
 | `server-wg0.conf.example` | Ubuntu 上的 WireGuard 模板。Windows 和 iPhone 使用独立密钥对与隧道地址。 |
+| `server-singbox-reality.json.example` | Ubuntu 上的 `sing-box` VLESS + XTLS-Vision + REALITY（TCP `443`）服务端模板。Windows 与 iPhone 使用独立 UUID，内置私网与 AWS 元数据拦截，并由 `nftables` 按 `ohio-singbox` UID 二次兜底。 |
 | `server-egress.nft.example` | 只转发两台客户端的公网 IPv4 流量，挡住 VPS 私网、主机和 AWS 实例元数据方向。适用于这台专用实例。 |
 | `client-domain-split.json.example` | Windows、Android 和可安装官方客户端的 iPhone 使用的 sing-box 域名分流模板。命中精选 AI 列表走 Ohio 出口，其余直连（国内直连 DNS 使用 AliDNS DoH `223.5.5.5`，避免 `1.1.1.1:443` 在国内直连超时）。 |
-| `shadowrocket-ohio-ai.sgmodule.example` | iPhone Shadowrocket 专用模块模板。叠加在用户现有 `default_proxy_list.conf` 之上，只将精选 AI 域名导向 Ohio 节点，不破坏原配置 `update-url`，同时绕过 `18.208.0.0/13` 对实例公网 IPv4 的误拦截并优先于 `# Google => PROXY` 生效。 |
+| `shadowrocket-ohio-ai.sgmodule.example` | iPhone Shadowrocket 专用模块模板（适合与 `default_proxy_list.conf` 及其他机场共存）。只将精选 AI 域名导向 Ohio 节点，不破坏原配置 `update-url`，同时绕过 `18.208.0.0/13` 对实例公网 IPv4 的误拦截并优先于 `# Google => PROXY` 生效。 |
+| `shadowrocket-ohio-ai-standalone.conf.example` | iPhone Shadowrocket 独立纯 AI 分流配置模板（适合**不使用第三方机场**时单独使用）。仅精选 AI 域名走 `PROXY`，其余默认 `FINAL,DIRECT`，避免把普通海外视频/下载流量送入 Lightsail。 |
 | `phone-manual-tunnel.conf.example` | 手机原生 WireGuard 备用模板。手动开启时整机入隧道，关闭后恢复原网络。Android 客户端若提供应用包含列表，可只把选定应用送入隧道。 |
 
 主方案使用同一台 VPS 上的 WireGuard（Windows 端使用受限 SSH 替代）。客户端精选 AI 分流列表已结合现有 Shadowrocket 配置扩充为：**OpenAI / ChatGPT 全依赖**（含 `auth0.com`、`challenges.cloudflare.com`、ArkoseLabs 人机验证、LiveKit 语音、Statsig 灰度开关及 Azure 静态资源）、**Anthropic / Claude**、**Google Gemini / AI Studio**、**Perplexity**、**xAI Grok** 与 **Microsoft Copilot**；不将 YouTube / Netflix / TikTok / Steam / 全量 Cloudflare IP 等大流量类别导入 Lightsail，以保护 1024 GB 月配额。通过系统 DNS 的列表内域名由隧道端经 Cloudflare DoH 解析，其他直连域名由客户端经 AliDNS DoH（`223.5.5.5`）解析。设备或应用自行使用加密 DNS、缓存 IP 或隐藏域名时，可能影响识别，需要逐一验收。Windows 需要 TUN 权限。iPhone 的官方 sing-box 客户端要求 iOS 15+，且发布方注明需要中国大陆以外地区的 Apple 账户。若设备只能用原生 WireGuard，iPhone 仍可手动按需切换，但无法用此备用配置按域名分流。 [WireGuard 端点](https://sing-box.sagernet.org/configuration/endpoint/wireguard/) · [TUN 配置](https://sing-box.sagernet.org/configuration/inbound/tun/) · [Android 客户端](https://sing-box.sagernet.org/clients/android/) · [Apple 客户端](https://sing-box.sagernet.org/clients/apple/) · [WireGuard 官方客户端下载](https://www.wireguard.com/install/)
@@ -84,22 +86,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\lightsail-preflight\Test-P
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\PrivateOhioExit\Start-OhioExit.ps1"
 ```
 
-把需要使用的浏览器或应用代理设置为 `127.0.0.1:18785`（支持 HTTP 和 SOCKS5），或通过同目录的 `Start-OhioClash.ps1` + `Ohio-Clash.yaml` 配合 Clash Verge Rev 使用。启动器默认自动识别并绑定物理出口网卡（过滤 `YYSSR` / `Meta Tunnel` / `Radmin` / `vEthernet` 等虚拟网卡），使 `ohio-ssh` 直连 Ohio 实例而不受第三方代理节点切换影响；直连域名走 AliDNS DoH（`223.5.5.5`），精选 AI 域名走 Ohio 受限 SSH 出口。默认命令在终端按 `Ctrl+C` 即停止。
+把需要使用的浏览器或应用代理设置为 `127.0.0.1:18785`（支持 HTTP 和 SOCKS5），或通过同目录的 `Start-OhioClash.ps1` + `Ohio-Clash.yaml` 配合 Clash Verge Rev 使用。启动器默认自动识别并绑定物理出口网卡（过滤 `YYSSR` / `Meta Tunnel` / `Radmin` / `vEthernet` 等虚拟网卡），使 `ohio-reality`（TCP `443` VLESS + XTLS-Vision + REALITY）直连 Ohio 实例而不受第三方代理或公网 IP 变动影响；直连域名走 AliDNS DoH（`223.5.5.5`），精选 AI 域名走 Ohio 出口。默认命令在终端按 `Ctrl+C` 即停止。
 
-SSH 同时在 Lightsail 入站规则与服务端 `/home/ohio-route/.ssh/authorized_keys` 的 `from="..."` 中限制来源 IP；若这台电脑切换网络且公网 IP 变化，需要同步更新这两处允许地址。
+管理用 SSH（TCP `22`）仍同时在 Lightsail 入站规则与服务端限制来源 IP，日常使用 `ohio-reality` 无需再因换网去修改 TCP `22` 白名单。
 
 可在命令末尾加 `-Tun` 进入管理员模式。注意：如果本机已开启 `YYSSR`（`Meta Tunnel`）等占用 `0.0.0.0/0`（metric `0`）与 `198.18.0.0/15` FakeIP 段的系统级 TUN，启动器会主动拦截并提示先关闭其他 TUN，以避免双 TUN 路由与地址段冲突；共存场景直接使用默认本机代理模式（`127.0.0.1:18785`）即可。
 
 ## iPhone 使用 Shadowrocket
 
-1. **添加 WireGuard 节点**：在 Shadowrocket 首页添加 **WireGuard** 节点，建议命名为 `private-ohio-exit`。服务器地址填写实例公网 IPv4，端口 `51820`，接口地址 `10.66.85.3/32`，MTU `1380`；填入 iPhone 自己的私钥与服务器公钥；`Allowed IPs` 填 `0.0.0.0/0`（不要填 `::/0`，因为服务端只转发 IPv4）。 [Shadowrocket App Store 页面](https://apps.apple.com/us/app/shadowrocket/id932747118)
-2. **与现有 `default_proxy_list.conf` 共存（推荐）**：不要直接把 `default_proxy_list.conf` 的全局节点切换为 `private-ohio-exit`（否则 YouTube / Netflix / TikTok / Steam / Cloudflare IP 等大流量规则都会走 Lightsail，消耗 1024 GB 配额）。改为在 Shadowrocket「配置 → 模块」中导入由 [shadowrocket-ohio-ai.sgmodule.example](shadowrocket-ohio-ai.sgmodule.example) 渲染的本地模块：
-   - 模块规则优先级高于主配置，因此 **Google Gemini / AI Studio** 不会先被 `default_proxy_list.conf` 中的 `# Google => PROXY` 截走；
-   - 模块首条 `IP-CIDR,__LIGHTSAIL_PUBLIC_IPV4__/32,DIRECT,no-resolve` 防止 `default_proxy_list.conf` 中的 `18.208.0.0/13 => PROXY` 把 Ohio 节点本身误送进代理；
-   - 主配置点击远程 `update-url` 更新时，本地模块不会被覆盖。
-3. **跨境 UDP `51820` 握手回退（如直连握手超时）**：由于国内宽带/校园网存在对 WireGuard 握手回包丢包的情况，真机验收时请先在蜂窝网络和 Wi-Fi 下分别测试直连 `private-ohio-exit`。如果同样无法完成握手，无需改动服务端，只需在 Shadowrocket 中编辑 `private-ohio-exit` 节点，将 **「代理通过 (Proxy Relay)」** 设为任意支持 UDP 的低延迟前置节点（如香港/日本/新加坡节点），即可通过加密中转完成 WireGuard 握手，端到端加密且最终出口仍为 Ohio 独享 IP。
+1. **导入 VLESS + REALITY 节点（推荐，校园网 Wi-Fi 与 5G 全直连，无需机场中转）**：将本机 `%LOCALAPPDATA%\PrivateOhioExit\iphone-reality-uri.txt` 中的 `vless://...#private-ohio-exit` 链接粘贴导入 Shadowrocket（若此前已有名为 `private-ohio-exit` 的 WireGuard 节点，可先将其改名为 `private-ohio-wg` 保留备用）。
+2. **分流规则二选一**：
+   - **有日常机场、与 `default_proxy_list.conf` 共存**：首页继续选中日常机场节点，在「配置 → 模块」中启用 [shadowrocket-ohio-ai.sgmodule.example](shadowrocket-ohio-ai.sgmodule.example) 渲染后的 `Ohio-AI-Shadowrocket.sgmodule`，仅将精选 AI 域名导向 `private-ohio-exit`。
+   - **不使用任何第三方机场（纯 Ohio 模式）**：导入由 [shadowrocket-ohio-ai-standalone.conf.example](shadowrocket-ohio-ai-standalone.conf.example) 渲染后的 `Ohio-AI-Standalone-Shadowrocket.conf` 并设为当前配置，首页选中 `private-ohio-exit`、全局路由选「配置」，这样仅 AI 域名走 Ohio，其余流量全部 `FINAL,DIRECT`，避免消耗 Lightsail 月配额。
 
-iPhone 端的私钥由设备保管，项目只登记公钥。真机验收时先确认 WireGuard 握手（或 Relay 后握手），再用 Wi-Fi 和蜂窝网络分别核对命中 AI 域名走 Ohio 出口、普通海外站点走日常节点、国内站点直连。
+iPhone 与 Windows 使用各自独立的 UUID 与 WireGuard 密钥对；如设备丢失，仅需在服务端撤销对应设备的 UUID 和 WireGuard peer 即可。真机验收时请在校园网 Wi-Fi 和 5G 蜂窝网络下分别核对 AI 域名走 Ohio 出口、普通站点按预期直连或走日常节点。
 
 ## 停用与清理清单
 
